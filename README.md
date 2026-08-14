@@ -1,95 +1,107 @@
-<h1 align=center>
-toipe
-</h1>
+# toipe-win
 
-<p align=center>
-A trusty terminal typing tester.
-</p>
+A Windows-compatible terminal typing test with **Catppuccin Mocha** theming — ported from the original [toipe](https://github.com/Samyak2/toipe) by replacing the Linux-only `termion` backend with `crossterm` for full cross-platform support.
 
-<p align=center>
-<a href="https://crates.io/crates/toipe"><img alt="Crates.io badge" src="https://img.shields.io/crates/v/toipe"></a>
-<a href="https://github.com/Samyak2/toipe/actions/workflows/lints-and-checks.yml"><img src="https://github.com/Samyak2/toipe/actions/workflows/lints-and-checks.yml/badge.svg" alt="Lints and checks badge" /></a>
-<a href="https://docs.rs/toipe/latest/toipe/"><img alt="docs.rs badge" src="https://img.shields.io/docsrs/toipe"></a>
-</p>
+```
+ ███████████████████████████████████████
+ ░                                     ░
+ ░  the quick brown fox jumps over...  ░
+ ░                                     ░
+ ███████████████████████████████████████
+       ctrl-r to restart  ctrl-c to quit
+```
 
-<p align=center>
-<img src=https://raw.githubusercontent.com/Samyak2/toipe/main/images/toipe.gif>
-</p>
+## What's different from the original
 
-# Usage
+| | [toipe (original)](https://github.com/Samyak2/toipe) | toipe-win |
+|---|---|---|
+| Platform | Linux / macOS | **Windows + Linux + macOS** |
+| Terminal backend | `termion` | `crossterm` |
+| Theme | Default terminal colors | **Catppuccin Mocha** |
+
+### Changes made
+
+- Replaced `termion` with `crossterm = "0.27"` in `Cargo.toml`
+- Rewrote `src/tui.rs` — all terminal I/O ported to crossterm (`queue!`/`execute!` macros, `MoveTo`, `SetForegroundColor`, raw mode enable/disable)
+- Rewrote `src/lib.rs` — input reading now uses `crossterm::event` with `KeyEventKind::Press` filter (Windows sends both Press and Release events)
+- Fixed CRLF line endings in word list files (`src/textgen.rs`) — git-cloned files had `\r\n`, only `\n` was stripped, causing an infinite loop on Windows
+- Mathematical cursor positioning in `draw_line()` — avoids `cursor::position()` query-before-flush issue on Windows
+- Added Catppuccin Mocha palette as `pub mod catppuccin` in `tui.rs`
 
 ## Install
 
-### From GitHub
+### Prerequisites
 
-Go to the [latest release](https://github.com/Samyak2/toipe/releases/latest), scroll down to "Assets" and download the correct file for your platform (`.zip` in case of Mac OS, `.tar.gz` in case of Linux). Unzip the file and run the `toipe` binary inside.
+- [Rust](https://rustup.rs/) (stable)
 
-### From Cargo
+### Build from source
 
-Alternatively, if you have the `cargo` tool (part of the Rust toolchain) installed on your system, you can use:
-
-```
-cargo install toipe
-```
-
-## Run typing test
-
-toipe looks best on a nice terminal (such as Alacritty) with color and style support.
-
-If installed through GitHub, run the binary (found inside the zip/tar.gz file after extracting) directly:
-```
-./toipe
+```powershell
+git clone https://github.com/gahlautabhinav/toipe-win.git
+cd toipe-win
+cargo build --release
+# Binary: target/release/toipe.exe
 ```
 
-If installed through `cargo`, use:
-```
-toipe
-```
+### Install globally
 
-## Keyboard shortcuts
-
-See `toipe --help` for a list of keyboard shortcuts (the list can also be found [here](https://github.com/Samyak2/toipe/blob/main/src/config.rs#L10)).
-
-## Show less or more text
-
-To change the number of words shown in each test, use the `-n` flag (default: 30):
-
-```
-toipe -n 10
+```powershell
+cargo install --path .
+# Now available as: toipe
 ```
 
-```
-toipe -n 100
-```
+## Usage
 
-## Use a different word list
-
-By default, a list of top 250 English words (`top250`) is used and random words are selected from it. See `toipe -h` for a list of available built-in word lists.
-
-To use the OS provided word list instead, use:
-```
-toipe -w os
-```
-Note: the OS word list varies a lot from system to system and usually has more than 100,000 words. This can lead to difficult and esoteric words appearing in the test, reducing your typing speed.
-
-You can provide your own word list too (Note: the word list must meet [these assumptions](https://docs.rs/toipe/latest/toipe/textgen/struct.RawWordSelector.html#assumptions)):
-```
-toipe -f /path/to/word/list
+```powershell
+toipe                    # 25 words, top250 wordlist
+toipe -n 50              # 50 words
+toipe -w top1000         # use top 1000 wordlist
+toipe -p                 # enable punctuation mode
 ```
 
-## Add punctuation to test
+### Word lists
 
-By default, only lowercase words are shown. To add punctuation and sentence case, use the `-p` flag:
+| Flag | List |
+|------|------|
+| `top250` (default) | Top 250 English words |
+| `top500` | Top 500 |
+| `top1000` | Top 1000 |
+| `top2500` | Top 2500 |
+| `top5000` | Top 5000 |
+| `top10000` | Top 10k (Monkeytype) |
+| `top25000` | Top 25k (Monkeytype) |
+| `misspelled` | Commonly misspelled words |
 
-```
-toipe -p
-```
+### Keybindings
 
-# Platform support
+| Key | Action |
+|-----|--------|
+| Type normally | Advance through the test |
+| `Backspace` | Delete last character |
+| `Ctrl + W` | Delete last word |
+| `Ctrl + R` | Restart test |
+| `Ctrl + C` | Quit |
 
-- toipe was only tested on Linux and Mac OS. If you find any problems, please [open an issue](https://github.com/Samyak2/toipe/issues).
-- Windows is not supported yet. Follow [this issue](https://github.com/Samyak2/toipe/issues/14) for updates. It should work on WSL though.
+## Catppuccin Mocha colors
 
-# License
+| Role | Color | Hex |
+|------|-------|-----|
+| Untyped text | Text | `#cdd6f4` |
+| Correct | Green | `#a6e3a1` |
+| Error | Red | `#f38ba8` |
+| Hints / keybinds | Blue | `#89b4fa` |
+| Stats / WPM | Mauve | `#cba6f7` |
+| Upcoming chars | Overlay0 | `#585b70` |
 
-MIT
+## Credits
+
+This is a Windows port of **[toipe](https://github.com/Samyak2/toipe)** by [Samyak Sarnayak](https://github.com/Samyak2) and contributors, originally licensed under MIT.
+
+All core logic, word lists, config system, results calculation, and architecture are from the original project. This fork replaces the terminal backend and adds Windows compatibility + theming.
+
+Original repo: https://github.com/Samyak2/toipe  
+Original license: MIT
+
+## License
+
+MIT — same as the original toipe.

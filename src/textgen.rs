@@ -169,8 +169,9 @@ impl<T: Seek + io::Read> RawWordSelector<T> {
             line_no += 1
         }
 
-        // remove trailing newline
-        buffer.truncate(buffer.len() - 1);
+        // strip CRLF or LF
+        let new_len = buffer.trim_end_matches(|c| c == '\r' || c == '\n').len();
+        buffer.truncate(new_len);
 
         Ok(buffer)
     }
