@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use config::ToipeConfig;
-use results::ToipeResults;
 use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyModifiers};
+use results::ToipeResults;
 use textgen::{PunctuatedWordSelector, RawWordSelector, WordSelector};
 use tui::{catppuccin, Text, ToipeTui};
 use wordlists::{BuiltInWordlist, OS_WORDLIST_PATH};
@@ -38,7 +38,9 @@ impl ToipeError {
 }
 
 impl From<String> for ToipeError {
-    fn from(error: String) -> Self { ToipeError { msg: error } }
+    fn from(error: String) -> Self {
+        ToipeError { msg: error }
+    }
 }
 
 impl std::fmt::Display for ToipeError {
@@ -88,7 +90,10 @@ impl Toipe {
         };
 
         if config.punctuation {
-            word_selector = Box::new(PunctuatedWordSelector::from_word_selector(word_selector, 0.15));
+            word_selector = Box::new(PunctuatedWordSelector::from_word_selector(
+                word_selector,
+                0.15,
+            ));
         }
 
         let mut toipe = Toipe {
@@ -123,22 +128,34 @@ impl Toipe {
 
     pub fn test(&mut self) -> Result<(bool, ToipeResults)> {
         let mut input = Vec::<char>::new();
-        let original_text: Vec<char> = self
-            .text
-            .iter()
-            .flat_map(|t| t.text().chars())
-            .collect();
+        let original_text: Vec<char> = self.text.iter().flat_map(|t| t.text().chars()).collect();
         let mut num_errors = 0;
         let mut num_chars_typed = 0;
 
-        enum TestStatus { NotDone, Done, Quit, Restart }
+        enum TestStatus {
+            NotDone,
+            Done,
+            Quit,
+            Restart,
+        }
         impl TestStatus {
-            fn to_process_more_keys(&self) -> bool { matches!(self, TestStatus::NotDone) }
-            fn to_display_results(&self) -> bool { matches!(self, TestStatus::Done) }
-            fn to_restart(&self) -> bool { matches!(self, TestStatus::Restart) }
+            fn to_process_more_keys(&self) -> bool {
+                matches!(self, TestStatus::NotDone)
+            }
+            fn to_display_results(&self) -> bool {
+                matches!(self, TestStatus::Done)
+            }
+            fn to_restart(&self) -> bool {
+                matches!(self, TestStatus::Restart)
+            }
         }
 
-        let mut process_key = |key: KeyEvent, tui: &mut ToipeTui, input: &mut Vec<char>, num_errors: &mut usize, num_chars_typed: &mut usize| -> Result<TestStatus> {
+        let process_key = |key: KeyEvent,
+                           tui: &mut ToipeTui,
+                           input: &mut Vec<char>,
+                           num_errors: &mut usize,
+                           num_chars_typed: &mut usize|
+         -> Result<TestStatus> {
             let ctrl = key.modifiers.contains(KeyModifiers::CONTROL);
             match key.code {
                 KeyCode::Char('c') if ctrl => return Ok(TestStatus::Quit),
@@ -146,9 +163,7 @@ impl Toipe {
                 KeyCode::Char('w') if ctrl => {
                     while !matches!(input.last(), Some(' ') | None) {
                         if input.pop().is_some() {
-                            tui.replace_text(
-                                Text::from(original_text[input.len()]).with_faint()
-                            )?;
+                            tui.replace_text(Text::from(original_text[input.len()]).with_faint())?;
                         }
                     }
                 }
@@ -171,12 +186,8 @@ impl Toipe {
                         *num_errors += 1;
                     }
                 }
-                KeyCode::Backspace => {
-                    if input.pop().is_some() {
-                        tui.replace_text(
-                            Text::from(original_text[input.len()]).with_faint()
-                        )?;
-                    }
+                KeyCode::Backspace if input.pop().is_some() => {
+                    tui.replace_text(Text::from(original_text[input.len()]).with_faint())?;
                 }
                 _ => {}
             }
@@ -186,22 +197,37 @@ impl Toipe {
 
         let first_key = read_key()?;
         let started_at = Instant::now();
-        let mut status = process_key(first_key, &mut self.tui, &mut input, &mut num_errors, &mut num_chars_typed)?;
+        let mut status = process_key(
+            first_key,
+            &mut self.tui,
+            &mut input,
+            &mut num_errors,
+            &mut num_chars_typed,
+        )?;
 
         while status.to_process_more_keys() {
             let key = read_key()?;
-            status = process_key(key, &mut self.tui, &mut input, &mut num_errors, &mut num_chars_typed)?;
+            status = process_key(
+                key,
+                &mut self.tui,
+                &mut input,
+                &mut num_errors,
+                &mut num_chars_typed,
+            )?;
         }
 
         let ended_at = Instant::now();
 
-        let (final_chars_typed_correctly, final_uncorrected_errors) =
-            input.iter().zip(original_text.iter()).fold(
-                (0, 0),
-                |(ok, err), (typed, orig)| {
-                    if typed == orig { (ok + 1, err) } else { (ok, err + 1) }
-                },
-            );
+        let (final_chars_typed_correctly, final_uncorrected_errors) = input
+            .iter()
+            .zip(original_text.iter())
+            .fold((0, 0), |(ok, err), (typed, orig)| {
+                if typed == orig {
+                    (ok + 1, err)
+                } else {
+                    (ok, err + 1)
+                }
+            });
 
         let results = ToipeResults {
             total_words: self.words.len(),
@@ -232,8 +258,10 @@ impl Toipe {
                 results.total_words,
                 self.config.text_name()
             ))],
-            vec![Text::from(format!("Accuracy: {:.1}%", results.accuracy() * 100.0))
-                .with_color(catppuccin::MAUVE)],
+            vec![
+                Text::from(format!("Accuracy: {:.1}%", results.accuracy() * 100.0))
+                    .with_color(catppuccin::MAUVE),
+            ],
             vec![Text::from(format!(
                 "Mistakes: {} out of {} characters",
                 results.total_char_errors, results.total_chars_in_text

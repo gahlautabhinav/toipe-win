@@ -8,12 +8,8 @@ fn main() -> Result<()> {
     let config = ToipeConfig::parse();
     let mut toipe = Toipe::new(config)?;
 
-    loop {
-        if let Ok((true, _)) = toipe.test() {
-            toipe.restart()?;
-        } else {
-            break;
-        }
+    while let Ok((true, _)) = toipe.test() {
+        toipe.restart()?;
     }
     Ok(())
 }

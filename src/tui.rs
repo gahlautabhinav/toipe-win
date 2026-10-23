@@ -5,7 +5,7 @@ use std::{
 };
 
 use crossterm::{
-    cursor::{self, Hide, MoveLeft, MoveTo, SetCursorStyle, Show},
+    cursor::{Hide, MoveTo, SetCursorStyle, Show},
     execute, queue,
     style::{Attribute, Color, Print, ResetColor, SetAttribute, SetForegroundColor},
     terminal::{self, size, Clear, ClearType},
@@ -19,12 +19,36 @@ const MIN_LINE_WIDTH: usize = 50;
 // Catppuccin Mocha palette
 pub mod catppuccin {
     use crossterm::style::Color;
-    pub const TEXT: Color     = Color::Rgb { r: 205, g: 214, b: 244 }; // #cdd6f4
-    pub const OVERLAY0: Color = Color::Rgb { r: 88,  g: 91,  b: 112 }; // #585b70 (upcoming)
-    pub const GREEN: Color    = Color::Rgb { r: 166, g: 227, b: 161 }; // #a6e3a1 (correct)
-    pub const RED: Color      = Color::Rgb { r: 243, g: 139, b: 168 }; // #f38ba8 (error)
-    pub const BLUE: Color     = Color::Rgb { r: 137, g: 180, b: 250 }; // #89b4fa
-    pub const MAUVE: Color    = Color::Rgb { r: 203, g: 166, b: 247 }; // #cba6f7
+    pub const TEXT: Color = Color::Rgb {
+        r: 205,
+        g: 214,
+        b: 244,
+    }; // #cdd6f4
+    pub const OVERLAY0: Color = Color::Rgb {
+        r: 88,
+        g: 91,
+        b: 112,
+    }; // #585b70 (upcoming)
+    pub const GREEN: Color = Color::Rgb {
+        r: 166,
+        g: 227,
+        b: 161,
+    }; // #a6e3a1 (correct)
+    pub const RED: Color = Color::Rgb {
+        r: 243,
+        g: 139,
+        b: 168,
+    }; // #f38ba8 (error)
+    pub const BLUE: Color = Color::Rgb {
+        r: 137,
+        g: 180,
+        b: 250,
+    }; // #89b4fa
+    pub const MAUVE: Color = Color::Rgb {
+        r: 203,
+        g: 166,
+        b: 247,
+    }; // #cba6f7
 }
 
 pub trait HasLength {
@@ -42,10 +66,19 @@ pub struct Text {
 impl Text {
     pub fn new(text: String) -> Self {
         let length = text.chars().count();
-        Self { text, length, color: None, underline: false }
+        Self {
+            text,
+            length,
+            color: None,
+            underline: false,
+        }
     }
-    pub fn raw_text(&self) -> &String { &self.text }
-    pub fn text(&self) -> &String { &self.text }
+    pub fn raw_text(&self) -> &String {
+        &self.text
+    }
+    pub fn text(&self) -> &String {
+        &self.text
+    }
 
     pub fn with_faint(mut self) -> Self {
         self.color = Some(catppuccin::OVERLAY0);
@@ -61,11 +94,31 @@ impl Text {
     }
 }
 
-impl HasLength for Text { fn length(&self) -> usize { self.length } }
-impl HasLength for [Text] { fn length(&self) -> usize { self.iter().map(|t| t.length()).sum() } }
-impl From<String> for Text { fn from(s: String) -> Self { Self::new(s) } }
-impl From<&str> for Text { fn from(s: &str) -> Self { Self::new(s.to_string()) } }
-impl From<char> for Text { fn from(c: char) -> Self { Self::new(c.to_string()) } }
+impl HasLength for Text {
+    fn length(&self) -> usize {
+        self.length
+    }
+}
+impl HasLength for [Text] {
+    fn length(&self) -> usize {
+        self.iter().map(|t| t.length()).sum()
+    }
+}
+impl From<String> for Text {
+    fn from(s: String) -> Self {
+        Self::new(s)
+    }
+}
+impl From<&str> for Text {
+    fn from(s: &str) -> Self {
+        Self::new(s.to_string())
+    }
+}
+impl From<char> for Text {
+    fn from(c: char) -> Self {
+        Self::new(c.to_string())
+    }
+}
 impl Display for Text {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.text)
@@ -76,7 +129,10 @@ fn render_text(out: &mut BufWriter<Stdout>, text: &Text) -> Result<()> {
     if text.underline {
         queue!(out, SetAttribute(Attribute::Underlined))?;
     }
-    queue!(out, SetForegroundColor(text.color.unwrap_or(catppuccin::TEXT)))?;
+    queue!(
+        out,
+        SetForegroundColor(text.color.unwrap_or(catppuccin::TEXT))
+    )?;
     queue!(out, Print(&text.text))?;
     queue!(out, ResetColor, SetAttribute(Attribute::Reset))?;
     Ok(())
@@ -86,34 +142,58 @@ pub trait AsTextRef: HasLength {
     fn render(&self, out: &mut BufWriter<Stdout>) -> Result<()>;
 }
 impl AsTextRef for Text {
-    fn render(&self, out: &mut BufWriter<Stdout>) -> Result<()> { render_text(out, self) }
+    fn render(&self, out: &mut BufWriter<Stdout>) -> Result<()> {
+        render_text(out, self)
+    }
 }
 impl<const N: usize> HasLength for [Text; N] {
-    fn length(&self) -> usize { self.iter().map(|t| t.length()).sum() }
+    fn length(&self) -> usize {
+        self.iter().map(|t| t.length()).sum()
+    }
 }
 impl<const N: usize> AsTextRef for [Text; N] {
     fn render(&self, out: &mut BufWriter<Stdout>) -> Result<()> {
-        for t in self { render_text(out, t)?; }
+        for t in self {
+            render_text(out, t)?;
+        }
         Ok(())
     }
 }
 impl HasLength for Vec<Text> {
-    fn length(&self) -> usize { self.iter().map(|t| t.length()).sum() }
+    fn length(&self) -> usize {
+        self.iter().map(|t| t.length()).sum()
+    }
 }
 impl AsTextRef for Vec<Text> {
     fn render(&self, out: &mut BufWriter<Stdout>) -> Result<()> {
-        for t in self { render_text(out, t)?; }
+        for t in self {
+            render_text(out, t)?;
+        }
         Ok(())
     }
 }
 
 #[derive(Clone, Copy)]
-struct LinePos { pub y: u16, pub x: u16, pub length: u16 }
+struct LinePos {
+    pub y: u16,
+    pub x: u16,
+    pub length: u16,
+}
 
-struct CursorPos { pub lines: Vec<LinePos>, pub cur_line: usize, pub cur_char_in_line: u16 }
+struct CursorPos {
+    pub lines: Vec<LinePos>,
+    pub cur_line: usize,
+    pub cur_char_in_line: u16,
+}
 
 impl CursorPos {
-    pub fn new() -> Self { Self { lines: Vec::new(), cur_line: 0, cur_char_in_line: 0 } }
+    pub fn new() -> Self {
+        Self {
+            lines: Vec::new(),
+            cur_line: 0,
+            cur_char_in_line: 0,
+        }
+    }
     pub fn next(&mut self) -> (u16, u16) {
         let line = self.lines[self.cur_line];
         if self.cur_char_in_line < line.length - 1 {
@@ -153,16 +233,30 @@ impl ToipeTui {
         terminal::enable_raw_mode().expect("Failed to enable raw mode");
         let mut out = BufWriter::new(stdout());
         execute!(out, SetCursorStyle::BlinkingBar).ok();
-        Self { stdout: out, cursor_pos: CursorPos::new(), track_lines: false, bottom_lines_len: 0 }
+        Self {
+            stdout: out,
+            cursor_pos: CursorPos::new(),
+            track_lines: false,
+            bottom_lines_len: 0,
+        }
     }
 
-    pub fn reset(&mut self) { self.cursor_pos = CursorPos::new(); }
+    pub fn reset(&mut self) {
+        self.cursor_pos = CursorPos::new();
+    }
 
-    pub fn flush(&mut self) -> MaybeError { self.stdout.flush()?; Ok(()) }
+    pub fn flush(&mut self) -> MaybeError {
+        self.stdout.flush()?;
+        Ok(())
+    }
 
     pub fn reset_screen(&mut self) -> MaybeError {
         let (sizex, sizey) = size()?;
-        queue!(self.stdout, Clear(ClearType::All), MoveTo(sizex / 2, sizey / 2))?;
+        queue!(
+            self.stdout,
+            Clear(ClearType::All),
+            MoveTo(sizex / 2, sizey / 2)
+        )?;
         self.flush()
     }
 
@@ -180,10 +274,16 @@ impl ToipeTui {
 
         // Record position for cursor tracking (no flush needed — we know exact pos)
         if self.track_lines {
-            self.cursor_pos.lines.push(LinePos { x: start_x, y, length: len });
+            self.cursor_pos.lines.push(LinePos {
+                x: start_x,
+                y,
+                length: len,
+            });
         }
 
-        for t in items { t.render(&mut self.stdout)?; }
+        for t in items {
+            t.render(&mut self.stdout)?;
+        }
 
         // Move back to start_x so cursor is predictable after each line
         queue!(self.stdout, MoveTo(start_x, y))?;
@@ -239,31 +339,28 @@ impl ToipeTui {
         if lines.len() + self.bottom_lines_len + 2 > terminal_height as usize {
             return Err(ToipeError::from(format!(
                 "Terminal height too short! Need {} lines, got {}",
-                lines.len() + self.bottom_lines_len + 2, terminal_height,
-            )).into());
+                lines.len() + self.bottom_lines_len + 2,
+                terminal_height,
+            ))
+            .into());
         } else if max_word_len > terminal_width as usize {
             return Err(ToipeError::from(format!(
                 "Terminal too narrow! Need {} columns, got {}",
                 max_word_len, terminal_width,
-            )).into());
+            ))
+            .into());
         }
 
         let (sizex, sizey) = size()?;
         let n = lines.len() as u16;
         let top = (sizey / 2).saturating_sub(n / 2);
 
-
         self.track_lines = true;
         for (i, text_line) in lines.iter().enumerate() {
-            self.draw_line(
-                std::slice::from_ref(text_line),
-                sizex / 2,
-                top + i as u16,
-            )?;
+            self.draw_line(std::slice::from_ref(text_line), sizex / 2, top + i as u16)?;
         }
         self.flush()?;
         self.track_lines = false;
-
 
         if !self.cursor_pos.lines.is_empty() {
             self.move_to_cur_pos()?;
@@ -276,8 +373,14 @@ impl ToipeTui {
         render_text(&mut self.stdout, text)
     }
 
-    pub fn hide_cursor(&mut self) -> MaybeError { queue!(self.stdout, Hide)?; self.flush() }
-    pub fn show_cursor(&mut self) -> MaybeError { queue!(self.stdout, Show)?; self.flush() }
+    pub fn hide_cursor(&mut self) -> MaybeError {
+        queue!(self.stdout, Hide)?;
+        self.flush()
+    }
+    pub fn show_cursor(&mut self) -> MaybeError {
+        queue!(self.stdout, Show)?;
+        self.flush()
+    }
 
     pub fn replace_text(&mut self, text: Text) -> MaybeError {
         self.move_to_prev_char()?;
@@ -287,25 +390,43 @@ impl ToipeTui {
 
     pub fn move_to_next_char(&mut self) -> MaybeError {
         let (x, y) = self.cursor_pos.next();
-        queue!(self.stdout, MoveTo(x, y))?; Ok(())
+        queue!(self.stdout, MoveTo(x, y))?;
+        Ok(())
     }
     pub fn move_to_prev_char(&mut self) -> MaybeError {
         let (x, y) = self.cursor_pos.prev();
-        queue!(self.stdout, MoveTo(x, y))?; Ok(())
+        queue!(self.stdout, MoveTo(x, y))?;
+        Ok(())
     }
     pub fn move_to_cur_pos(&mut self) -> MaybeError {
-        if self.cursor_pos.lines.is_empty() { return Ok(()); }
+        if self.cursor_pos.lines.is_empty() {
+            return Ok(());
+        }
         let (x, y) = self.cursor_pos.cur_pos();
-        queue!(self.stdout, MoveTo(x, y))?; Ok(())
+        queue!(self.stdout, MoveTo(x, y))?;
+        Ok(())
     }
-    pub fn current_line(&self) -> usize { self.cursor_pos.cur_line }
+    pub fn current_line(&self) -> usize {
+        self.cursor_pos.cur_line
+    }
 }
 
-impl Default for ToipeTui { fn default() -> Self { Self::new() } }
+impl Default for ToipeTui {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Drop for ToipeTui {
     fn drop(&mut self) {
-        execute!(self.stdout, Clear(ClearType::All), SetCursorStyle::SteadyBlock, MoveTo(0, 0), Show).ok();
+        execute!(
+            self.stdout,
+            Clear(ClearType::All),
+            SetCursorStyle::SteadyBlock,
+            MoveTo(0, 0),
+            Show
+        )
+        .ok();
         self.stdout.flush().ok();
         terminal::disable_raw_mode().ok();
     }

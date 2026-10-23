@@ -170,7 +170,7 @@ impl<T: Seek + io::Read> RawWordSelector<T> {
         }
 
         // strip CRLF or LF
-        let new_len = buffer.trim_end_matches(|c| c == '\r' || c == '\n').len();
+        let new_len = buffer.trim_end_matches(['\r', '\n']).len();
         buffer.truncate(new_len);
 
         Ok(buffer)

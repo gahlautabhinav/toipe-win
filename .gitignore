@@ -2,3 +2,8 @@
 
 # temporary rustfmt files
 *.rustfmt
+
+# local agent files
+CLAUDE.md
+CLAUDE.local.md
+graphify-out/
